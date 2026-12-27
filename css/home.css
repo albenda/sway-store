@@ -3,13 +3,20 @@
 .mark{position:absolute;top:calc(var(--at)*(100% - 100vh));height:1px;width:1px;scroll-margin:0}
 .stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;background:#4a8ee0;--low:calc(100lvh - 100svh + 26px + env(safe-area-inset-bottom))}
 .poster,.poster img,.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
-.poster img{object-fit:cover;object-position:50% 100%}
+.poster img{object-fit:cover;object-position:50% 61%}
 .scene{opacity:0;transition:opacity .5s;touch-action:pan-y}
 .is-on .scene{opacity:1}
 [data-colour=brown] .live-wait .poster{opacity:0}
-.scrim{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;background:linear-gradient(to left,#06210fb8,#06210f66 32%,#06210f00 58%)}
+.scrim,.scrim::before,.scrim::after{position:absolute;inset:0;pointer-events:none}
+.scrim::before,.scrim::after{content:"";opacity:0;transition:opacity .4s}
+/* every caption over a picture sits on its own soft shade: dark under white text, light under ink text */
+.scrim::before{background:linear-gradient(to left,#071a10cc,#071a1080 32%,#071a1000 60%)}
+.scrim::after{background:linear-gradient(#eef5fab3,#eef5fa00 16%),linear-gradient(to left,#eef5fae6,#eef5fab3 30%,#eef5fa00 50%)}
 [dir=ltr] .scrim{transform:scaleX(-1)}
-.stage[data-tone=side] .scrim{opacity:1}
+.stage[data-tone=side] .scrim::before,.stage[data-tone=hero] .scrim::before,.stage[data-tone=end] .scrim::before,.stage[data-tone^=ink] .scrim::after{opacity:1}
+.stage[data-tone=ink-mid] .scrim::after{background:linear-gradient(#eef5fad9,#eef5fa00 22%)!important}
+.stage[data-tone=end] .scrim::before{background:linear-gradient(to left,#0e0a1eeb,#0e0a1ebf 34%,#0e0a1e00 58%)}
+.stage[data-tone=hero] .scrim::before{background:linear-gradient(#0b2f63c4,#0b2f6385 32%,#0b2f6300 56%),linear-gradient(to top,#0a1a10a6,#0a1a1000 24%)}
 
 .cap{position:absolute;opacity:0;visibility:hidden;will-change:opacity,transform}
 .cap:not(.hero){transform:translateY(calc(var(--mid,-50%) + var(--dy,0px)))}
@@ -17,11 +24,12 @@
 .cap p{font-size:clamp(17px,1.45vw,22px);line-height:1.5}
 .cap.side{inset-inline-start:5vw;top:50%;width:min(34vw,600px)}
 .cap.side h2{font-size:clamp(42px,5vw,88px)}
-.cap.side p{margin-top:20px;max-width:25em}
+.cap.side p{text-wrap:balance;margin-top:20px;max-width:25em;font-weight:600}
 .cap.ink{color:var(--ink)}
 .cap.mid{inset-inline:6vw;top:76%;text-align:center}
 .cap.mid h2{font-size:clamp(56px,10vw,170px)}
-.cap.mid.high{top:27%}
+.cap.mid.high{top:50%}
+.cap.mid.high h2{font-size:clamp(48px,7.4vw,124px)}
 
 /* hero: the headline hangs like the hammock does */
 .hero{inset:0;text-align:center;pointer-events:none}
@@ -32,12 +40,12 @@
 [lang=en] [data-lp] .hero h1{font-size:min(6vw,18vh)}
 .hero h1 .line{display:inline-block;white-space:nowrap}
 [data-hang] .ch{display:inline-block;will-change:transform}
-.hero-sub{position:absolute;inset-inline-end:5vw;bottom:var(--low);width:23em;text-align:start;font-size:17px!important;font-weight:600;text-shadow:0 1px 14px #0b2a0cb0,0 0 3px #0b2a0c80}
+.hero-sub{text-wrap:balance;position:absolute;inset-inline-end:5vw;bottom:var(--low);width:21em;text-align:start;font-size:19px!important;font-weight:700;text-shadow:0 1px 10px #06180799,0 0 2px #061807}
 .hero-buy{position:absolute;left:50%;bottom:var(--low);transform:translateX(-50%);display:flex;align-items:center;gap:20px;white-space:nowrap}
 .hero-buy .price{background:#fff;color:var(--ink);border-radius:16px;padding:9px 18px 9px;margin-inline-end:-34px;padding-inline-end:44px}
 .hero-buy .buy{position:relative}
-.push{position:absolute;bottom:calc(100% + 20px);left:50%;transform:translateX(-50%);background:#fff3;color:#fff;border:1px solid #ffffffb0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:99px;padding:8px 16px;font-size:14px!important;font-weight:700!important;text-shadow:0 1px 6px #0006}
-.push:hover{background:#ffffff4d}
+.push{position:absolute;bottom:calc(100% + 18px);left:50%;transform:translateX(-50%);background:#fff;color:var(--ink);border:0;border-radius:99px;padding:8px 16px;font-size:15px!important;font-weight:700!important}
+.push:hover{background:#e6eefb}
 .hero-scroll{position:absolute;inset-inline-start:5vw;bottom:calc(var(--low) + 12px);display:inline-flex;gap:8px;align-items:center;font-weight:700;font-size:16px;text-shadow:0 1px 14px #0b2a0cb0,0 0 3px #0b2a0c80}
 .hero-scroll .i{animation:nudge 1.8s infinite cubic-bezier(.5,0,.3,1)}
 @keyframes nudge{50%{transform:translateY(5px)}}
@@ -45,12 +53,12 @@
 
 .price{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
 .price b{font:400 36px/1 var(--display)}
-.price s{font-size:15px;opacity:.72}
+.price s{font-size:15px;opacity:.85}
 .buy{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:16px;min-height:58px;padding:0 34px;background:var(--ink);color:#fff;font-size:19px!important;font-weight:800!important;transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}
 .buy:hover{transform:translateY(-3px) rotate(-1deg);box-shadow:0 14px 28px -12px #0007}
 .buy--sm{min-height:42px;padding:0 20px;border-radius:12px;font-size:15px!important}
 .buy--line{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
-.fine{font-size:15px!important;opacity:.9}
+.fine{font-size:15px!important}
 .textlink{background:none;border:0;color:inherit;text-decoration:underline;text-underline-offset:5px;padding:8px;font-size:16px}
 
 /* the consent question waits until the first screen was left, and never sits on the buy button */
@@ -64,7 +72,7 @@ body:has(.consent) .stage{--low:calc(100lvh - 100svh + 150px + env(safe-area-ins
 .mlabel{position:absolute;top:0;left:0;padding:3px 10px;border-radius:8px;background:#fff;color:var(--ink);font:400 19px/1.3 var(--display);white-space:nowrap;opacity:0;pointer-events:none}
 
 /* colour choice, at night under the lights */
-.choose{inset-inline-start:6vw;top:50%;width:min(34vw,480px)}
+.choose{inset-inline-start:6vw;top:50%;width:min(30vw,460px)}
 .choose h2{font-size:clamp(44px,5.6vw,92px)}
 .swatches{border:0;padding:0;margin:26px 0 24px;display:flex;gap:12px;min-width:0}
 .swatch{flex:1;position:relative;cursor:pointer;font-weight:700;font-size:16px;display:grid;gap:8px}
@@ -211,15 +219,16 @@ body:has(.consent) .stage{--low:calc(100lvh - 100svh + 150px + env(safe-area-ins
 .flat .stage{position:relative;height:auto;overflow:visible;background:var(--paper);color:var(--ink)}
 .flat .scene,.flat .scrim,.flat .measure,.flat .mlabel,.flat .push,.flat .hero-scroll,.flat .cap.mid,.flat .mark{display:none}
 .flat .poster{height:100svh}
+.flat .poster::after{content:"";position:absolute;inset:0;background:linear-gradient(#0b2f63cc,#0b2f63a6 38%,#0b2f6300 62%),linear-gradient(to top,#0a1a10a6,#0a1a1000 24%)}
 .flat .cap{opacity:1!important;visibility:visible!important;transform:none!important}
 .flat .hero{position:relative;height:100svh;color:#fff}
 .flat .cap.side,.flat .choose{position:static;width:auto;color:var(--ink);padding:clamp(50px,7vw,100px) 6vw 0}
 .flat .choose{padding-bottom:80px;max-width:640px}
 .flat .choose .buy{background:var(--ink);color:#fff}
 
-@media (min-width:1101px) and (max-width:1420px){.hero-sub{width:17em}}
+@media (min-width:1101px) and (max-width:1420px){.hero-sub{text-wrap:balance;width:17em}}
 @media (max-width:1100px){
-.hero-sub{position:static;width:auto;text-align:center;margin:0;padding:calc(clamp(92px,13.5vh,150px) + 25vw + 6px) 8vw 0;text-shadow:0 1px 12px #0b3a7c80}
+.hero-sub{text-wrap:balance;position:static;width:auto;text-align:center;margin:0;padding:calc(clamp(92px,13.5vh,150px) + 25vw + 6px) 8vw 0;text-shadow:0 1px 10px #0a2a5a99}
 .hero-scroll{display:none}
 .photos{display:block;padding-inline:0}
 .ph-field{margin:0;height:auto;aspect-ratio:.77}
@@ -242,18 +251,21 @@ body:has(.consent) .stage{--low:calc(100lvh - 100svh + 150px + env(safe-area-ins
 [lang=en] [data-lp] .hero h1{font-size:10.4vw}
 [data-lp=gift] .hero h1 .line+.line{font-size:.9em}
 [data-lp=beach] .hero h1 .line+.line,[data-lp=balcony] .hero h1 .line+.line{font-size:1.25em}
-.hero-sub{padding-top:calc(78px + 43vw + var(--sat));font-size:17px!important}
+.hero-sub{text-wrap:balance;padding:calc(78px + 43vw + var(--sat)) 6vw 0;font-size:19px!important;line-height:1.4!important}
 .hero-buy{left:16px;right:16px;transform:none;gap:0}
 .hero-buy .price{flex:none;padding-block:12px;border-radius:16px;gap:0;flex-direction:column;align-items:flex-start}
 .hero-buy .price b{font-size:28px}.hero-buy .price s{font-size:13px}
 .hero-buy .buy{flex:1;min-height:66px;padding:0 12px}
-.scrim{background:linear-gradient(#0a2f5cb0,#0a2f5c00 46%)}
+.scrim::before{background:linear-gradient(#071a10c4,#071a1099 26%,#071a1000 46%)}
+.scrim::after{background:linear-gradient(#eef5fad9,#eef5fab3 26%,#eef5fa00 44%)}
+.stage[data-tone=hero] .scrim::before{background:linear-gradient(#0b2f63cc,#0b2f63a6 40%,#0b2f6300 62%),linear-gradient(to top,#0a1a10a6,#0a1a1000 24%)}
+.stage[data-tone=end] .scrim::before{background:linear-gradient(to top,#0e0a1ef2,#0e0a1ecc 26%,#0e0a1e00 46%)}
 [dir=ltr] .scrim{transform:none}
 .cap.side{--mid:0%;inset-inline:22px;top:calc(86px + var(--sat));width:auto}
 .cap h2,.cap.side h2{font-size:13.2vw}
 .cap.side p{margin-top:12px;font-size:18px}
 .cap.mid h2{font-size:17vw}
-.cap.mid{top:26%}.cap.mid.high{top:20%}
+.cap.mid{top:26%}.cap.mid.high{top:50%;inset-inline:3vw}.cap.mid.high h2{font-size:14vw;white-space:nowrap}
 .choose{--mid:0%;inset-inline:18px;top:auto!important;bottom:var(--low);width:auto;display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center}
 .choose h2{display:none}
 .choose .swatches,.choose .fine{grid-column:1/-1;margin:0}
@@ -280,3 +292,5 @@ body:has(.consent) .stage{--low:calc(100lvh - 100svh + 150px + env(safe-area-ins
 .foot-links{display:grid;grid-template-columns:1fr 1fr}
 }
 @media (max-height:620px) and (min-width:701px){.hero h1{top:66px}.push{display:none}}
+/* the beach and balcony pages open at dusk: their shade is violet, not midday blue */
+[data-lp=beach] .stage[data-tone=hero] .scrim::before,[data-lp=balcony] .stage[data-tone=hero] .scrim::before,.flat [data-lp=beach] .poster::after,.flat [data-lp=balcony] .poster::after{background:linear-gradient(#2b2450cc,#2b245094 40%,#2b245000 62%),linear-gradient(to top,#17111ea6,#17111e00 24%)}

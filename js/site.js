@@ -87,7 +87,7 @@
       const k = Math.min(clamp((p - c.a) / .018), clamp((c.b - p) / .018)), on = k > .01;
       if (on) { c.el.style.opacity = k.toFixed(3); if (!c.still) c.el.style.setProperty('--dy', `${((1 - k) * (p < (c.a + c.b) / 2 ? 34 : -34)).toFixed(1)}px`); }
       if (on !== c.on) { c.on = on; c.el.style.visibility = on ? 'visible' : 'hidden'; }
-      if (k > .3) tone = c.el.matches('.ink') ? 'ink' : c.el.matches('.side') ? 'side' : 'light';
+      if (k > .3) tone = c.still ? 'hero' : c.el.matches('.ink') ? c.el.matches('.mid') ? 'ink-mid' : 'ink' : c.el.matches('.side') ? 'side' : c.el.matches('.choose') ? 'end' : 'light';
     });
     if (tone && stage.dataset.tone !== tone) stage.dataset.tone = tone;
   }
@@ -102,11 +102,13 @@
       label.style.opacity = k; label.style.transform = `translate(${m[0] + dx}px,${m[1] + dy}px) translate(-50%,-50%)`;
     };
     M.bag.style.opacity = kb; M.open.style.opacity = ko;
-    if (kb > 0) { const [a, b] = $$('path', M.bag); line(a, scene.at(-.56, -.2, .1, true), scene.at(.56, -.2, .1, true), kb, ML[112], 0, 26); line(b, scene.at(.64, -.12, .08, true), scene.at(.64, .125, .08, true), kb, ML[25], 0, -(Math.abs(scene.at(.64, .125, .08, true)[1] - scene.at(.64, -.12, .08, true)[1]) / 2 + 24)); } else { ML[112].style.opacity = ML[25].style.opacity = 0; }
-    if (ko > 0) line($('path', M.open), scene.at(-1.5, 1.32, 0), scene.at(1.5, 1.32, 0), ko, ML[3], 0, 0); else ML[3].style.opacity = 0;
+    // the same points in the photographs, in metres from the middle of the picture
+    const P = q => scene.at(q[0], q[1], 'P'), S = q => scene.at(q[0], q[1], 'S');
+    if (kb > 0) { const [a, b] = $$('path', M.bag), t = P([0.473, -0.373]), u = P([0.467, -0.638]); line(a, P([-0.726, -0.561]), P([0.372, -0.719]), kb, ML[112], 0, 26); line(b, u, t, kb, ML[25], 0, -(Math.abs(t[1] - u[1]) / 2 + 24)); } else { ML[112].style.opacity = ML[25].style.opacity = 0; }
+    if (ko > 0) line($('path', M.open), S([-1.65, 0.83]), S([1.325, 0.83]), ko, ML[3], 0, 0); else ML[3].style.opacity = 0;
   }
 
-  let p = 0, target = 0, stageOn = true, lastY = scrollY, slow = 0, frames = 0, prev = 0, running = false;
+  let p = 0, target = 0, stageOn = true, lastY = scrollY, prev = 0, running = false;
   function resize() {
     const r = stage.getBoundingClientRect();
     if (scene && r.width) scene.size(Math.round(r.width), Math.round(r.height));
@@ -121,8 +123,6 @@
       scene.push(clamp(dy * .0035, -.35, .35));   // scrolling is a small push
       scene.p = p; scene.step(dt); scene.draw(); measureLines(p);
       if (p < .09) drawHang(scene.th);
-      // slow phone: draw fewer pixels rather than fewer frames
-      if (++frames > 20) { slow += dt > .026 ? 1 : dt < .019 ? -.5 : 0; slow = Math.max(0, slow); if (slow > 24 && scene.dpr > .8) { scene.dpr = Math.max(.8, scene.dpr * .8); scene.r.setPixelRatio(scene.dpr); resize(); slow = 0; frames = 0; } }
     }
     drawCaps(p);
     requestAnimationFrame(frame);
@@ -135,19 +135,19 @@
     $$('dialog').forEach(d => d.addEventListener('close', run));
     run();
     const boot = async () => {
-      const [m, logo] = await Promise.all([import('./scene.js?v=69'), new Promise(r => { const i = new Image(); i.onload = i.onerror = () => r(i); i.src = 'assets/brand/logo-ink-160.png'; })]);
-      scene = new m.SwayScene(canvas, { phone, rtl: root.dir !== 'ltr', logo: logo.naturalWidth ? logo : null, home: { beach: 'beach', balcony: 'deck' }[document.body.dataset.lp] || 'field' });
-      scene.setColour(state.colour, true); resize(); scene.warm(); p = progress(); scene.p = p; scene.draw();
+      const m = await import('./film.js?v=70');
+      const film = new m.SwayFilm(canvas, { phone: stage.clientWidth / stage.clientHeight < .9, rtl: root.dir !== 'ltr', home: { beach: 'beach', balcony: 'deck' }[document.body.dataset.lp] || 'field', v: '70' });
+      film.setColour(state.colour, true); film.size(stage.clientWidth, stage.clientHeight); await film.load();
+      scene = film; scene.setColour(state.colour, true); resize(); p = progress(); scene.p = p; scene.draw();
       window.SWAY_SCENE = scene;
       stage.classList.add('is-on'); run();
     };
     const fall = e => { root.classList.replace('live', 'flat'); caps.forEach(c => { c.el.style.cssText = ''; }); window.SwayTrack?.err?.('scene: ' + (e && e.message)); };
     const go = () => boot().catch(fall);
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); scene = null; fall(new Error('context lost')); });
     if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
     let w = innerWidth, h = innerHeight;
     addEventListener('resize', () => { if (innerWidth !== w || Math.abs(innerHeight - h) > 130) { w = innerWidth; h = innerHeight; resize(); } });
-    document.addEventListener('langchange', () => { if (scene) scene.rtl = root.dir !== 'ltr'; });
+    document.addEventListener('langchange', () => { if (scene) { scene.rtl = root.dir !== 'ltr'; scene.dirty = true; } });
     // push it: the button, a tap on the scene, or just passing over it with the mouse
     $('[data-push]').addEventListener('click', () => { scene?.push(2.3); window.SwayTrack?.push('push', null, true); });
     let down = null;
@@ -161,7 +161,7 @@
   let y0 = scrollY;
   function header() {
     const past = story.getBoundingClientRect().bottom < 70, y = scrollY, d = y - y0;
-    top.classList.toggle('ink', past || !live && y > innerHeight - 70 || stage.dataset.tone === 'ink');
+    top.classList.toggle('ink', past || !live && y > innerHeight - 70 || /^ink/.test(stage.dataset.tone));
     top.classList.toggle('solid', past || !live && y > innerHeight - 70);
     if (Math.abs(d) > 6) { top.classList.toggle('up', past && d > 0); y0 = y; }
     const on = (past || !live && y > innerHeight) && end.getBoundingClientRect().top > innerHeight * .8 && foot.getBoundingClientRect().top > innerHeight && !$('dialog[open]');

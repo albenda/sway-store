@@ -22,14 +22,14 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="assets/fonts/SuezOne-hebrew.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/Assistant-var-hebrew.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/sway.css?v=69">
-  <link rel="stylesheet" href="css/home.css?v=69">
+  <link rel="stylesheet" href="css/sway.css?v=70">
+  <link rel="stylesheet" href="css/home.css?v=70">
   <script>
-    // the living scene needs WebGL2 and a visitor who did not ask for less motion; otherwise the page is flat
+    // the film moves only for a visitor who did not ask for less motion; otherwise the page is flat
     (function (d) {
       var ok = false, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       try { still = still || JSON.parse(localStorage.getItem('sway-a11y') || '{}').noanim; } catch (e) {}
-      try { ok = !still && !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+      try { ok = !still && !!window.createImageBitmap; } catch (e) {}
       d.className += ok ? ' live' : ' flat';
       if (/[?&]colour=brown/.test(location.search)) d.dataset.colour = 'brown';
     })(document.documentElement);
@@ -64,7 +64,7 @@
   </header>
 
   <main id="main">
-    <!-- One real-time scene (src/scene.js), driven by scroll. Without WebGL or with reduced motion the same
+    <!-- One photographic film (js/film.js + assets/story), driven by scroll. With reduced motion the same
          texts stand on Alon's own field photo (html.flat). data-at = when a caption is on screen, in scroll progress. -->
     <section class="story" data-story>
       <i class="mark" id="pause" style="--at:0"></i><i class="mark" id="pack" style="--at:.2"></i><i class="mark" id="space" style="--at:.7"></i><i class="mark" id="colours" style="--at:.965"></i>
@@ -95,7 +95,7 @@
           <h2 data-i18n="bag.title">8 ק״ג על הכתף.</h2>
           <p data-i18n="bag.body">תיק של 112×25×17 ס״מ עם רצועת כתף.</p>
         </article>
-        <article class="cap mid" data-at=".36,.425">
+        <article class="cap mid ink" data-at=".375,.43">
           <h2 data-i18n="toss.title">לאן הולכים?</h2>
         </article>
         <article class="cap side ink" data-at=".465,.605">
@@ -106,7 +106,7 @@
           <h2 data-i18n="open.title">בלי עצים.<br>בלי קידוח.</h2>
           <p data-i18n="open.body">3 מטר מקצה לקצה, ורק 1.6 מטר על הרצפה.</p>
         </article>
-        <article class="cap side ink" data-at=".68,.752">
+        <article class="cap side ink" data-at=".69,.76">
           <h2 data-i18n="space.title">יציב על חול,<br>על דשא ועל דק.</h2>
           <p data-i18n="space.body">מעמד רחב מברזל מגולוון, עד 150 ק״ג בבטחה.<br>אפשר לשכב בשקט.</p>
         </article>
@@ -293,12 +293,12 @@
   <p class="ar-hint" data-i18n="ar.hint"></p>
 </dialog>
 
-<script src="js/config.js?v=69"></script>
-<script src="js/analytics.js?v=69" defer></script>
-<script src="js/track.js?v=69" defer></script>
-<script src="js/a11y.js?v=69" defer></script>
-<script src="js/i18n.js?v=69"></script>
-<script src="js/order.js?v=69" defer></script>
-<script src="js/site.js?v=69" defer></script>
+<script src="js/config.js?v=70"></script>
+<script src="js/analytics.js?v=70" defer></script>
+<script src="js/track.js?v=70" defer></script>
+<script src="js/a11y.js?v=70" defer></script>
+<script src="js/i18n.js?v=70"></script>
+<script src="js/order.js?v=70" defer></script>
+<script src="js/site.js?v=70" defer></script>
 </body>
 </html>

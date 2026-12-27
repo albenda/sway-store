@@ -108,7 +108,8 @@ export class SwayScene {
       const k0 = a.order / n * .9, k = ss(0, 1, (B - k0 - (i % 2) * .025) / .2), hid = k <= 0 && lid < .02;
       a.g.visible = !hid; pos.copy(a.packed).applyMatrix4(bagM); q.copy(b.g.quaternion).multiply(a.pq);
       a.g.position.lerpVectors(pos, a.pos, k); a.g.position.y += Math.sin(Math.PI * k) * (.5 + a.order * .1) + deckLift * k; a.g.position.z += Math.sin(Math.PI * k) * .12;
-      a.g.quaternion.slerpQuaternions(q, a.q, ss(.12, 1, k)); if (k > 0 && k < 1) a.g.rotateX((1 - k) * 5);
+      a.g.quaternion.slerpQuaternions(q, a.q, ss(.12, 1, k)); if (a.order === 3) { const f = lerp(.5, 1, ss(0, .35, k)); a.g.scale.set(1, f, f); }   // the fork folds flat to fit the bag
+      if (k > 0 && k < 1) a.g.rotateX((1 - k) * 5);
     });
     // cloth: leaves first when packing, arrives last when building
     const c = ss(0, 1, (B - .80) / .2), roll = 1 - ss(.35, 1, c);

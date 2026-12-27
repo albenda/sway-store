@@ -117,7 +117,7 @@ export function makeHammock({ phone }) {
       u.push(new THREE.Mesh(tube(h, .021, 20, 14), steel));
       const c = new THREE.Mesh(new THREE.SphereGeometry(.0255, 14, 10), cap); c.scale.set(1, .95, .95); c.position.copy(h[3]); u.push(c);
     }
-    part(u, M.clone().lerp(T, .5), D, V(s * .13, .07, -s * .03), 3, 1.2);
+    part(u, M.clone().lerp(T, .5), D, V(s * .10, .025, -s * .03), 3, 1.2);
   }
 
   /* cloth + rope fans swing together about AXIS */

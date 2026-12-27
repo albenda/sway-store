@@ -1,0 +1,5 @@
+<body style="margin:0;background:#888"><canvas id=c></canvas><script type=module>
+import {SwayScene} from '/t.b.js';
+const q=new URLSearchParams(location.search),W=+q.get('w')||1200,H=+q.get('h')||750;const c=document.getElementById('c');c.style.cssText=`width:${W}px;height:${H}px;display:block`;
+const im=new Image();im.src='/logo.png';await im.decode();
+const s=new SwayScene(c,{phone:W<600,dpr:1,logo:im});s.size(W,H);window.S=s;window.shot=(p,col,th=.12)=>{s.p=p;s.setColour(col,true);s.th=th;s.vel=0;for(let i=0;i<1;i++)s.step(0.0);s.t=5;s.draw();s.r.getContext().finish();return c.toDataURL('image/jpeg',.88)};document.title='ok'</script>
