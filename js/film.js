@@ -30,6 +30,7 @@ export class SwayFilm {
   url(f) { return this.base + f + (this.v && '?v=' + this.v); }
   async load() {   // one still and one pose are enough to begin; the other poses arrive while it already hangs there
     this.ix = await (await fetch(this.url('index.json'))).json();
+    if (this.k === 'm') for (const s in this.ix) this.ix[s].f = this.ix[s].f.filter(f => !f.h);   // the in-between poses are packed for wide screens only
     const first = this.now()[0];
     this.bin(first, this.colour);
     const i = this.ix[first].f.length >> 1;

@@ -1,4 +1,4 @@
-# python go.py shot=F what=plate|spr spp=.. out=.. [only=i,j]
+# python go.py shot=F what=plate|spr|mid (in-between poses, packed for wide screens only) spp=.. out=.. [only=i,j]
 exec(open('/tmp/w/ph/r.py').read())
 import time
 PL={'F':((-2.75,2.75,-1.25,2.0),(-1.95,1.95,-3.1,4.9)),'P':((-3.0,3.0,-1.4,1.8),(-1.9,1.9,-3.2,4.4)),'S':((-3.15,3.15,-1.4,1.9),(-1.95,1.95,-3.4,4.4)),'D':((-3.15,3.15,-1.4,1.9),(-1.95,1.95,-3.4,4.4)),'N':((-3.15,3.15,-1.4,1.95),(-1.95,1.95,-3.6,4.2)),'L':((-1.0,1.0,-.56,.56),(-.40,.40,-.78,.86))}

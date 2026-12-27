@@ -38,8 +38,9 @@ for s in sys.argv[2:]:
         if s=='L':
             i,h,k=re.search(r'L-(\d+)(h?)-(.)',f).groups()
             for c in('blue','brown'):
+                if h and k=='m':continue
                 x,_=dye(f,c);bins[c,k].append(webp(im(look(x,s)),74))
-            if k=='d':meta.append({'th':round(-.18+.045*(int(i)+(.5 if h else 0)),4)})
+            if k=='d':meta.append({'th':round(-.18+.045*(int(i)+(.5 if h else 0)),4)}|({'h':1} if h else {}))
             continue
         m=json.load(open(f[:-3]+'json'));w=m['w'];b,d,cov=load(f);B=back(w);ref=look(b,s)
         df=np.abs(ref-B).max(-1);df[np.isnan(df)]=0
@@ -51,10 +52,12 @@ for s in sys.argv[2:]:
             H,W=soft.shape;e=np.minimum(np.minimum(np.arange(W),np.arange(W)[::-1])[None],np.arange(H)[::-1][:,None]);soft=soft*np.clip(np.maximum(e/34,cov[...,0]*9),0,1)
         # colour of the empty place outside the cut keeps the encoder quiet there
         ys,xs=np.nonzero(soft>.01);y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1;W2=[round(w[0]+x0/SP,4),round(w[0]+x1/SP,4),round(w[3]-y1/SP,4),round(w[3]-y0/SP,4)]
+        h=f.endswith('h.exr')   # in-between poses: desktop only, a phone gets half the weight
         for c in('blue','brown'):
             x=look(b*((1-cov)+d[c]/W0*{'N':1.75,'S':1.2,'B':1.2,'G':1.3}.get(s,1)),s);rg=np.dstack([x,soft])[y0:y1,x0:x1];i=im(rg)
-            bins[c,'d'].append(webp(i,76,alpha_quality=80));bins[c,'m'].append(webp(i.resize((max(1,round(i.width*.8)),max(1,round(i.height*.8))),Image.LANCZOS),70,alpha_quality=70))
-        meta.append({'p':round(m['p'],4),'th':round(m['th'],3),'w':W2})
+            bins[c,'d'].append(webp(i,76,alpha_quality=80))
+            if not h:bins[c,'m'].append(webp(i.resize((max(1,round(i.width*.8)),max(1,round(i.height*.8))),Image.LANCZOS),70,alpha_quality=70))
+        meta.append({'p':round(m['p'],4),'th':round(m['th'],3),'w':W2}|({'h':1} if h else {}))
     ix['f']=meta
     if s=='L':ix['win']={k:PL['L'][i] for i,k in enumerate('dm')}
     ix['o']={}
