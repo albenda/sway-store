@@ -20,10 +20,12 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
+  <link rel="modulepreload" href="js/film.js?v=71">
+  <link rel="preload" href="assets/story/index.json?v=71" as="fetch" crossorigin>
   <link rel="preload" href="assets/fonts/SuezOne-hebrew.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/Assistant-var-hebrew.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/sway.css?v=70">
-  <link rel="stylesheet" href="css/home.css?v=70">
+  <link rel="stylesheet" href="css/sway.css?v=71">
+  <link rel="stylesheet" href="css/home.css?v=71">
   <script>
     // the film moves only for a visitor who did not ask for less motion; otherwise the page is flat
     (function (d) {
@@ -144,12 +146,14 @@
       <div class="ph-field"><img data-field src="assets/img/real-field-blue.webp" width="1100" height="1466" loading="lazy" data-i18n-attr="alt:ph.field.blue" alt=""></div>
       <div class="ph-head">
         <h2 id="ph-title" data-i18n="ph.title">ככה הוא<br>במציאות.</h2>
-        <p data-i18n="ph.body">אלה צילומים של הערסל עצמו. הסצנה בתחילת העמוד היא הדמיה.</p>
+        <p data-i18n="ph.body">אלה צילומים של הערסל עצמו. הסצנות באחו, על הדק ועל החול הן הדמיה.</p>
         <div class="chips" role="group" data-i18n-attr="aria-label:col.legend"><button type="button" data-set-colour="blue"><span class="cloth cloth--blue" aria-hidden="true"></span><span data-i18n="col.blue">כחול ים</span></button><button type="button" data-set-colour="brown"><span class="cloth cloth--brown" aria-hidden="true"></span><span data-i18n="col.brown">חום חול</span></button></div>
       </div>
+      <div class="ph-row">
       <figure class="ph-a"><img src="assets/img/real-hook-blue.webp" width="1500" height="1000" loading="lazy" data-i18n-attr="alt:ph.hook" alt=""><figcaption><b data-i18n="det.1.t">מעמד משלו</b><span data-i18n="det.1.d">מתכת שחורה. לא צריך עצים ולא קיר.</span></figcaption></figure>
       <figure class="ph-b"><img src="assets/img/real-weave.webp" width="1400" height="1103" loading="lazy" data-i18n-attr="alt:ph.weave" alt=""><figcaption><b data-i18n="det.3.t">בד בפסים</b><span data-i18n="det.3.d">בד ערסל ברזילאי, נאסף בקצוות לחבלים.</span></figcaption></figure>
       <figure class="ph-c"><img src="assets/img/real-fork.webp" width="1300" height="937" loading="lazy" data-i18n-attr="alt:ph.fork" alt=""><figcaption><b data-i18n="det.2.t">גובה לבחירה</b><span data-i18n="det.2.d">כמה נקודות תלייה, לפי מי ששוכב.</span></figcaption></figure>
+      </div>
     </section>
 
     <!-- will it fit: a tape-measure check and AR at true size -->
@@ -180,6 +184,7 @@
 
     <!-- how an order works -->
     <section class="sec how" id="how" aria-labelledby="how-title">
+      <picture class="how-pic"><source media="(max-width: 700px)" srcset="assets/img/bag-beach-m.webp" width="730" height="540"><img src="assets/img/bag-beach-d.webp" width="1600" height="670" loading="lazy" data-i18n-attr="alt:how.alt" alt="התיק הסגור של Sway על החול"></picture>
       <h2 id="how-title" data-i18n="how.title">מזמינים, משלמים,<br>באים לקחת.</h2>
       <ol class="how-steps">
         <li><b data-i18n="how.1.t">מזמינים כאן</b><p data-i18n="how.1.d"></p></li>
@@ -255,7 +260,7 @@
     </section>
 
     <section class="end" id="yours" aria-labelledby="end-title">
-      <div class="end-cloth" aria-hidden="true"></div>
+      <picture class="end-pic" data-end-pic><source media="(max-width: 700px)" srcset="assets/img/end-blue-m.webp"><img src="assets/img/end-blue-d.webp" width="1600" height="900" loading="lazy" alt=""></picture>
       <div class="end-in">
         <h2 id="end-title" data-hang><span class="line" data-i18n="yours.title">מוכנים<br>לשכב?</span></h2>
         <p class="price"><b>₪450</b><s data-i18n="price.was">במקום ₪700</s></p>
@@ -293,12 +298,12 @@
   <p class="ar-hint" data-i18n="ar.hint"></p>
 </dialog>
 
-<script src="js/config.js?v=70"></script>
-<script src="js/analytics.js?v=70" defer></script>
-<script src="js/track.js?v=70" defer></script>
-<script src="js/a11y.js?v=70" defer></script>
-<script src="js/i18n.js?v=70"></script>
-<script src="js/order.js?v=70" defer></script>
-<script src="js/site.js?v=70" defer></script>
+<script src="js/config.js?v=71"></script>
+<script src="js/analytics.js?v=71" defer></script>
+<script src="js/track.js?v=71" defer></script>
+<script src="js/a11y.js?v=71" defer></script>
+<script src="js/i18n.js?v=71"></script>
+<script src="js/order.js?v=71" defer></script>
+<script src="js/site.js?v=71" defer></script>
 </body>
 </html>

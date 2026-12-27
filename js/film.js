@@ -28,45 +28,67 @@ export class SwayFilm {
     this.bins = new Map(); this.pics = new Map(); this.plates = {}; this.dirty = true;
   }
   url(f) { return this.base + f + (this.v && '?v=' + this.v); }
-  async load() {   // the opening first; everything else follows quietly in story order
+  async load() {   // one still and one pose are enough to begin; the other poses arrive while it already hangs there
     this.ix = await (await fetch(this.url('index.json'))).json();
-    const first = this.cuts[0][0];
-    await Promise.all([this.plate(first), this.bin(first, this.colour)]);
-    await this.pic(first, this.colour, this.phase(first, this.th));
-    this.rest();
+    const first = this.now()[0];
+    this.bin(first, this.colour);
+    const i = this.ix[first].f.length >> 1;
+    await Promise.all([first !== 'L' && this.plate(first), this.until(() => this.has(first, this.colour, i)).then(() => this.pic(first, this.colour, i))]);
+    this.ahead();
     return this;
   }
-  async rest() {
-    const seq = [...new Set(this.cuts.map(c => c[0]))];
-    for (const s of seq) try { await Promise.all([s !== 'L' && this.plate(s), this.bin(s, this.colour)]); this.dirty = true; } catch (e) {}
+  /* download only what is close: this place and the next two, never more than two files at a time */
+  ahead() {
+    if (!this.ix) return;
+    const seq = this.cuts.map(c => c[0]), at = seq.indexOf(this.now()[0]); let busy = [...this.bins.values()].filter(b => !b.done).length;
+    for (const s of seq.slice(at, at + 3)) {
+      if (s !== 'L') this.plate(s).catch(() => {});
+      if (busy > 1) return;
+      if (!this.bins.has(`${s}-${this.colour}-${this.k}`)) { this.bin(s, this.colour); busy++; }
+    }
   }
-  async plate(s) {
-    const k = s === 'B' ? 'S' : s; if (this.plates[k]) return;
-    const i = new Image(); i.src = this.url(`${k}-${this.k}.webp`); await i.decode(); this.plates[k] = i;
+  plate(s) {
+    const k = s === 'B' ? 'S' : s; if (!this.plates[k]) {
+      const i = new Image(), e = this.plates[k] = {}; i.src = this.url(`${k}-${this.k}.webp`);
+      e.job = i.decode().then(() => { e.img = i; this.dirty = true; }, x => { delete this.plates[k]; throw x; });
+    }
+    return this.plates[k].job;
   }
+  /* poses are packed coarse to fine and used as soon as their bytes are here */
   bin(s, c) {
-    const id = `${s}-${c}-${this.k}`; if (!this.bins.has(id)) this.bins.set(id, fetch(this.url(id + '.bin')).then(r => { if (!r.ok) throw Error(id); return r.arrayBuffer(); }).then(b => (this.bins.get(id).data = b)).catch(e => { this.bins.delete(id); throw e; }));
-    return this.bins.get(id);
+    const id = `${s}-${c}-${this.k}`; let e = this.bins.get(id); if (e) return e;
+    const o = this.ix[s].o[`${c}-${this.k}`]; e = { have: 0, buf: new Uint8Array(Math.max(...o.map(x => x[1]))) }; this.bins.set(id, e);
+    const end = () => { this.dirty = true; this.waits?.splice(0).forEach(f => f()); };
+    (async () => {
+      const r = await fetch(this.url(id + '.bin')); if (!r.ok) throw Error(id);
+      const put = d => { e.buf.set(d.subarray(0, e.buf.length - e.have), e.have); e.have = Math.min(e.buf.length, e.have + d.length); end(); };
+      if (r.body?.getReader) { const q = r.body.getReader(); for (let x; !(x = await q.read()).done;) put(x.value); } else put(new Uint8Array(await r.arrayBuffer()));
+      e.done = true; this.ahead();
+    })().catch(() => { e.done = true; e.bad = true; end(); setTimeout(() => { if (e.have < e.buf.length) this.bins.delete(id); }, 4000); });
+    return e;
   }
+  has(s, c, i) { const b = this.bins.get(`${s}-${c}-${this.k}`), o = this.ix[s]?.o[`${c}-${this.k}`]?.[i]; return !!(b && o && b.have >= o[1]); }
+  async until(ok) { while (!ok()) { if ([...this.bins.values()].some(b => b.bad)) throw Error('film'); await new Promise(r => (this.waits ||= []).push(r)); } }
   /* decoded frames: a small window round the current one, oldest out first, so phones never run out of memory */
   pic(s, c, i) {
     const id = `${s}${c}${i}`, had = this.pics.get(id); if (had) { this.pics.delete(id); this.pics.set(id, had); return had.job; }
-    const b = this.bins.get(`${s}-${c}-${this.k}`), o = this.ix[s]?.o[`${c}-${this.k}`]; if (!o || i < 0 || i > o.length - 2) return null;
-    if (!b?.data) { this.bin(s, c).then(() => { this.dirty = true; }).catch(() => {}); return null; }
-    const e = {}; this.pics.set(id, e);
-    e.job = createImageBitmap(new Blob([new Uint8Array(b.data, o[i], o[i + 1] - o[i])], { type: 'image/webp' })).then(m => { e.gone ? m.close() : (e.img = m); this.dirty = true; });
+    if (!this.has(s, c, i)) return null;
+    const b = this.bins.get(`${s}-${c}-${this.k}`), o = this.ix[s].o[`${c}-${this.k}`][i], e = {}; this.pics.set(id, e);
+    e.job = createImageBitmap(new Blob([b.buf.subarray(o[0], o[1])], { type: 'image/webp' })).then(m => { e.gone ? m.close() : (e.img = m); this.dirty = true; }, () => {});
     while (this.pics.size > this.max) { const [k, x] = this.pics.entries().next().value; this.pics.delete(k); x.gone = true; x.img?.close(); }
     return e.job;
   }
   got(s, c, i) { return this.pics.get(`${s}${c}${i}`)?.img; }
-  phase(s, th) { const f = this.ix[s].f; const a = f[0].th, b = f[f.length - 1].th; return clamp(Math.round((th - a) / (b - a) * (f.length - 1)), 0, f.length - 1); }
+  phase(s, th) { const f = this.ix[s].f; const a = f[0].th, b = f[f.length - 1].th; let x = clamp((th - a) / (b - a)) * (f.length - 1), i = Math.min(f.length - 2, Math.max(0, Math.floor(x)));
+    if (f[i].th > th || f[i + 1].th < th) { i = 0; while (i < f.length - 2 && f[i + 1].th <= th) i++; }   // poses may lie closer together in the middle
+    return i + clamp((th - f[i].th) / (f[i + 1].th - f[i].th)); }
   frameOf(s) {
     if (SWING[s]) return this.phase(s, this.th);
     const f = this.ix[s].f; let i = 0; while (i < f.length - 1 && Math.abs(f[i + 1].p - this.p) <= Math.abs(f[i].p - this.p)) i++; return i;
   }
   setColour(c, now) {
     if (c === this.colour) return; this.was = now ? c : this.colour; this.colour = c; this.mix = now ? 0 : 1; this.dirty = true;
-    if (this.ix) { const s = this.now()[0]; this.bin(s, c).then(() => this.rest()).catch(() => {}); }
+    if (this.ix) { const s = this.now()[0]; this.bin(s, c); this.ahead(); }
   }
   push(v) { this.vel += v; }
   size(w, h) { this.w = w; this.h = h; this.c.width = Math.round(w * this.dpr); this.c.height = Math.round(h * this.dpr); this.dirty = true; }
@@ -92,24 +114,32 @@ export class SwayFilm {
   /* metres at the hammock -> px */
   at(x, y, s) { const v = this.view(s); return [(x - v.x) * v.m, (v.y - y) * v.m]; }
   put(s, alpha) {
-    const g = this.g, i = this.frameOf(s); this.last = i; g.globalAlpha = alpha;
-    const n = this.ix[s].f.length, near = SWING[s] ? 2 : 4; const c = this.colour;
+    const g = this.g, at = this.frameOf(s), i = Math.floor(at + .001), mix = SWING[s] ? Math.round((at - i) * 12) / 12 : 0; this.last = i;
+    const n = this.ix[s].f.length, near = SWING[s] ? 2 : 4, c = this.colour;
+    this.bin(s, c);
     for (let d = 0; d <= near; d++) { this.pic(s, c, i + d); if (d) this.pic(s, c, i - d); }
-    if (this.mix) this.pic(s, this.was, i);
-    const best = c => { for (let d = 0; d < n; d++) { if (this.got(s, c, i - d)) return i - d; if (this.got(s, c, i + d)) return i + d; } return -1; };
+    if (this.mix) { this.pic(s, this.was, i); }
+    const best = c => { for (let d = 0; d < n; d++) { if (this.got(s, c, i + d)) return i + d; if (this.got(s, c, i - d)) return i - d; } return -1; };
+    let one;
     if (s === 'L') {   // lying in it: the hammock stays, the world swings
-      const one = (c, a) => { const j = best(c), m = j >= 0 && this.got(s, c, j); if (!m) return; g.globalAlpha = a; const q = Math.max(this.w / m.width, this.h / m.height); g.drawImage(m, (this.w - m.width * q) / 2, (this.h - m.height * q) / 2, m.width * q, m.height * q); };
-      one(c, alpha); if (this.mix) one(this.was, alpha * this.mix); g.globalAlpha = 1; return;
+      one = (c, j, a) => { const m = this.got(s, c, j); g.globalAlpha = a; const q = Math.max(this.w / m.width, this.h / m.height); g.drawImage(m, (this.w - m.width * q) / 2, (this.h - m.height * q) / 2, m.width * q, m.height * q); };
+    } else {
+      const v = this.view(s), pl = this.ix[s].plate[this.k], img = this.plates[pl[0]]?.img; g.globalAlpha = alpha;
+      if (img) g.drawImage(img, (pl[1] - v.x) * v.m, (v.y - pl[4]) * v.m, (pl[2] - pl[1]) * v.m, (pl[4] - pl[3]) * v.m);
+      one = (c, j, a) => { const f = this.ix[s].f[j].w; g.globalAlpha = a; g.drawImage(this.got(s, c, j), (f[0] - v.x) * v.m, (v.y - f[3]) * v.m, (f[1] - f[0]) * v.m, (f[3] - f[2]) * v.m); };
     }
-    const v = this.view(s), pl = this.ix[s].plate[this.k], img = this.plates[pl[0]];
-    if (img) g.drawImage(img, (pl[1] - v.x) * v.m, (v.y - pl[4]) * v.m, (pl[2] - pl[1]) * v.m, (pl[4] - pl[3]) * v.m);
-    const one = (c, a) => { const j = best(c); if (j < 0) return; const f = this.ix[s].f[j].w; g.globalAlpha = a; g.drawImage(this.got(s, c, j), (f[0] - v.x) * v.m, (v.y - f[3]) * v.m, (f[1] - f[0]) * v.m, (f[3] - f[2]) * v.m); };
-    one(c, alpha); if (this.mix) one(this.was, alpha * this.mix); g.globalAlpha = 1;
+    const both = (c, a) => { const j = best(c); if (j < 0) return; one(c, j, a); if (mix && j === i && this.got(s, c, i + 1)) one(c, i + 1, a * mix); };   // melts from pose to pose, so the swing flows
+    both(c, alpha); if (this.mix) both(this.was, alpha * this.mix); g.globalAlpha = 1;
   }
+  ready(s) { const c = this.colour, n = this.ix[s].f.length; if (s !== 'L' && !this.plates[s === 'B' ? 'S' : s]?.img) return false; for (let i = 0; i < n; i++) if (this.got(s, c, i) || this.got(s, this.was, i)) return true; return false; }
   draw() {
-    const [a, b, k] = this.now(), key = `${a}${b}${k.toFixed(3)}${this.frameOf(a)}${b ? this.frameOf(b) : ''}${this.mix}${a === 'P' ? this.p : ''}`;
+    let [a, b, k] = this.now(); if (a !== this.place) { this.place = a; this.ahead(); }
+    // a place that has not arrived yet waits behind the one that has
+    if (b && !this.ready(b)) { this.warm(b); b = null; k = 0; } if (!this.ready(a)) { this.warm(a); if (this.shown && this.ready(this.shown)) a = this.shown; } else this.shown = a;
+    const key = `${a}${b}${k.toFixed(3)}${(this.frameOf(a) * 12 | 0)}${b ? this.frameOf(b) * 12 | 0 : ''}${this.mix}${a === 'P' ? this.p : ''}`;
     if (!this.dirty && key === this.key) return; this.key = key; this.dirty = false;   // nothing moved: nothing to do
     this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.put(a, 1); if (b && k > 0) this.put(b, k);
   }
+  warm(s) { if (s !== 'L') this.plate(s).catch(() => {}); this.bin(s, this.colour); const n = this.ix[s].f.length, i = Math.floor(this.frameOf(s)); for (let d = 0; d < n; d++) for (const j of [i + d, i - d]) if (this.has(s, this.colour, j)) { this.pic(s, this.colour, j); return; } }
 }

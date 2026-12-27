@@ -24,7 +24,7 @@ for s in sys.argv[2:]:
         pl={k:look(load(f'o/{ps}-plate-{k}.exr')[0],s) for k in'dm'}
         ix['plate']={k:[ps,*map(lambda v:round(v,4),grid(PL[ps][i],PP[k]))] for i,k in enumerate('dm')}
         if s!='B':
-            for k in'dm':open(f'{O}/{s}-{k}.webp','wb').write(webp(im(pl[k]),84 if k=='d' else 80))
+            for k in'dm':open(f'{O}/{s}-{k}.webp','wb').write(webp(im(pl[k]),78 if k=='d' else 70))
         at={k:grid(PL[ps][i],PP[k]) for i,k in enumerate('dm')}
         big={k:np.asarray(im(pl[k]).resize((round((at[k][1]-at[k][0])*SP),round((at[k][3]-at[k][2])*SP)),Image.LANCZOS)).astype('f4')/255 for k in'dm'}
     def back(w):   # the empty place behind a frame
@@ -36,10 +36,10 @@ for s in sys.argv[2:]:
     files=sorted(glob.glob(f'o/{s}-[0-9][0-9]*.exr'));bins={(c,k):[] for c in('blue','brown') for k in'dm'};meta=[]
     for f in files:
         if s=='L':
-            i,k=re.search(r'L-(\d+)-(.)',f).groups()
+            i,h,k=re.search(r'L-(\d+)(h?)-(.)',f).groups()
             for c in('blue','brown'):
                 x,_=dye(f,c);bins[c,k].append(webp(im(look(x,s)),74))
-            if k=='d':meta.append({'th':[-.18+.045*j for j in range(9)][int(i)]})
+            if k=='d':meta.append({'th':round(-.18+.045*(int(i)+(.5 if h else 0)),4)})
             continue
         m=json.load(open(f[:-3]+'json'));w=m['w'];b,d,cov=load(f);B=back(w);ref=look(b,s)
         df=np.abs(ref-B).max(-1);df[np.isnan(df)]=0
@@ -58,8 +58,10 @@ for s in sys.argv[2:]:
     ix['f']=meta
     if s=='L':ix['win']={k:PL['L'][i] for i,k in enumerate('dm')}
     ix['o']={}
-    for (c,k),L in bins.items():
-        off=[8]
-        for z in L:off.append(off[-1]+len(z))
-        ix['o'][f'{c}-{k}']=off;open(f'{O}/{s}-{c}-{k}.bin','wb').write(b'SWAYFILM'+b''.join(L));print(s,c,k,len(L),off[-1]//1000,'KB')
+    for (c,k),L in bins.items():   # coarse to fine: the middle pose first, so the page can begin before the file is complete
+        n=len(L);order=[n//2];st=1<<max(0,(n-1).bit_length()-1)
+        while st:order+=[i for i in range(n//2%st,n,st) if i not in order];st//=2
+        at=8;o=[0]*n
+        for i in order:o[i]=[at,at+len(L[i])];at+=len(L[i])
+        ix['o'][f'{c}-{k}']=o;open(f'{O}/{s}-{c}-{k}.bin','wb').write(b'SWAYFILM'+b''.join(L[i] for i in order));print(s,c,k,n,at//1000,'KB')
     json.dump(IX,open(idxp,'w'))

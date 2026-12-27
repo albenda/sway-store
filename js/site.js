@@ -16,6 +16,7 @@
     root.dataset.colour = c;
     field.src = `assets/img/real-field-${c}.webp`;
     field.alt = I18N.t(`ph.field.${c}`);
+    $$('[data-end-pic] source, [data-end-pic] img').forEach(e => { const k = e.srcset ? 'srcset' : 'src'; e.setAttribute(k, e.getAttribute(k).replace(/end-(blue|brown)/, 'end-' + c)); });
     clothPlan.setAttribute('href', `assets/img/cloth-${c}.webp`);
     $$('input[name="story-colour"]').forEach(i => { i.checked = i.value === c; });
     $$('[data-set-colour]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setColour === c)));
@@ -28,7 +29,6 @@
   $$('[data-set-colour]').forEach(b => b.addEventListener('click', () => { setColour(b.dataset.setColour); window.SwayTrack?.push('colour', state.colour); }));
   document.addEventListener('langchange', () => setColour(state.colour));
   setColour(new URLSearchParams(location.search).get('colour') === 'brown' ? 'brown' : 'blue');   // ?colour= (Google Shopping links)
-  addEventListener('load', () => setTimeout(() => { new Image().src = 'assets/img/real-field-brown.webp'; }, 2500));
 
   /* ---------- hanging headlines: every letter hangs on one rope and moves with the hammock ---------- */
   // screen readers get the whole line (aria-label); the single letters are hidden from them
@@ -89,6 +89,7 @@
       if (on !== c.on) { c.on = on; c.el.style.visibility = on ? 'visible' : 'hidden'; }
       if (k > .3) tone = c.still ? 'hero' : c.el.matches('.ink') ? c.el.matches('.mid') ? 'ink-mid' : 'ink' : c.el.matches('.side') ? 'side' : c.el.matches('.choose') ? 'end' : 'light';
     });
+    if (!tone && p > .772 && p < .92) tone = 'light';   // evening sky: the beach's pale shade goes, the header turns white
     if (tone && stage.dataset.tone !== tone) stage.dataset.tone = tone;
   }
 
@@ -135,16 +136,16 @@
     $$('dialog').forEach(d => d.addEventListener('close', run));
     run();
     const boot = async () => {
-      const m = await import('./film.js?v=70');
-      const film = new m.SwayFilm(canvas, { phone: stage.clientWidth / stage.clientHeight < .9, rtl: root.dir !== 'ltr', home: { beach: 'beach', balcony: 'deck' }[document.body.dataset.lp] || 'field', v: '70' });
-      film.setColour(state.colour, true); film.size(stage.clientWidth, stage.clientHeight); await film.load();
+      const m = await import('./film.js?v=71');
+      const film = new m.SwayFilm(canvas, { phone: stage.clientWidth / stage.clientHeight < .9, rtl: root.dir !== 'ltr', home: { beach: 'beach', balcony: 'deck' }[document.body.dataset.lp] || 'field', v: '71' });
+      film.p = progress(); film.setColour(state.colour, true); film.size(stage.clientWidth, stage.clientHeight); await film.load();
       scene = film; scene.setColour(state.colour, true); resize(); p = progress(); scene.p = p; scene.draw();
       window.SWAY_SCENE = scene;
       stage.classList.add('is-on'); run();
     };
     const fall = e => { root.classList.replace('live', 'flat'); caps.forEach(c => { c.el.style.cssText = ''; }); window.SwayTrack?.err?.('scene: ' + (e && e.message)); };
     const go = () => boot().catch(fall);
-    if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+    go();   // the page no longer waits for every picture: the film starts with one still and one pose
     let w = innerWidth, h = innerHeight;
     addEventListener('resize', () => { if (innerWidth !== w || Math.abs(innerHeight - h) > 130) { w = innerWidth; h = innerHeight; resize(); } });
     document.addEventListener('langchange', () => { if (scene) { scene.rtl = root.dir !== 'ltr'; scene.dirty = true; } });
@@ -155,6 +156,11 @@
     canvas.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8) scene?.push(1.5); down = null; });
     if (!phone) stage.addEventListener('pointermove', e => scene?.push(clamp(e.movementY * .004, -.12, .12)));
   }
+
+  /* on a phone the accessibility button sits in the header, so it never lies on the text */
+  const small = matchMedia('(max-width: 700px)'), a11y = $('#a11y-btn');
+  const seat = () => { if (a11y) small.matches ? $('.top-end').append(a11y) : document.body.append(a11y); };
+  seat(); small.addEventListener?.('change', seat);
 
   /* ---------- header + buy bar ---------- */
   const bar = $('[data-buybar]'), barBtn = $('button', bar), foot = $('.foot'), end = $('.end');

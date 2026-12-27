@@ -1,5 +1,5 @@
 /* Sway home page: the living scene and everything after it. Shared parts (tokens, dialog, inner pages) are in sway.css. */
-.story{position:relative;height:860vh;color:#fff}
+.story{position:relative;height:700vh;color:#fff}
 .mark{position:absolute;top:calc(var(--at)*(100% - 100vh));height:1px;width:1px;scroll-margin:0}
 .stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;background:#4a8ee0;--low:calc(100lvh - 100svh + 26px + env(safe-area-inset-bottom))}
 .poster,.poster img,.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -120,6 +120,7 @@ body:has(.consent) .stage{--low:calc(100lvh - 100svh + 150px + env(safe-area-ins
 .photos figure img{width:100%;height:auto;display:block;border-radius:20px}
 .photos figcaption{padding-top:14px;font-size:17px;display:grid;gap:2px}
 .photos figcaption b{font:400 26px/1.15 var(--display)}
+.ph-row{display:contents}
 .ph-a{grid-column:8/13;align-self:end}
 .ph-b{grid-column:1/7}
 .ph-c{grid-column:7/13;margin-top:clamp(0px,8vw,130px)}
@@ -155,6 +156,8 @@ body:has(.consent) .stage{--low:calc(100lvh - 100svh + 150px + env(safe-area-ins
 .how-steps>li:before{content:counter(n);font:400 84px/1 var(--display);color:var(--accent);display:block;margin-bottom:10px}
 .how-steps b{font:400 29px/1.15 var(--display)}
 .how-steps p{margin-top:10px;font-size:17px;max-width:26em}
+.how-pic{display:block;margin:0 0 clamp(36px,5vw,72px)}
+.how-pic img{display:block;width:100%;height:auto;border-radius:32px}
 .points{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 0}
 .points div{background:#fff;border-radius:18px;padding:16px 18px}
 .points dt{font:400 22px/1.2 var(--display)}
@@ -198,12 +201,15 @@ body:has(.consent) .stage{--low:calc(100lvh - 100svh + 150px + env(safe-area-ins
 .speclist dt{font-size:14px;font-weight:700;color:var(--ink)}
 .speclist dd{margin:2px 0 0;font-size:16px}
 
-/* the end: the cloth hangs across the page */
-.end{position:relative;background:#fff;color:var(--ink);text-align:center;padding:0 6vw clamp(80px,9vw,140px)}
-.end-cloth{height:clamp(190px,27vw,430px);margin:0 -6vw;background:var(--cloth) 50% 0/100% 210%;clip-path:polygon(0 0,100% 0,100% 28%,95% 39%,90% 49%,85% 58%,80% 66%,75% 73%,70% 79%,65% 84%,60% 87.5%,55% 89.6%,50% 90.3%,45% 89.6%,40% 87.5%,35% 84%,30% 79%,25% 73%,20% 66%,15% 58%,10% 49%,5% 39%,0 28%);transform-origin:50% 0}
-.end-in{display:grid;justify-items:center;gap:20px;margin-top:-8px}
-.end h2{font-size:clamp(56px,10vw,170px)}
-.end h2 .line{display:block}
+/* the end: the same hammock at sunset, and one button */
+.end{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:#3b3354;text-align:center;min-height:min(100vh,980px);min-height:min(100svh,980px);display:grid;padding:clamp(84px,11vh,130px) 6vw clamp(40px,6vh,70px)}
+.end-pic,.end-pic img{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.end-pic img{object-fit:cover;object-position:50% 61%}
+.end-pic:after{content:"";position:absolute;inset:0;background:linear-gradient(#2b2450d9,#2b24508c 38%,#2b245000 60%),linear-gradient(to top,#17111ee6,#17111e99 20%,#17111e00 42%)}
+.end-in{display:flex;flex-direction:column;align-items:center;gap:18px}
+.end h2{font-size:clamp(56px,6.4vw,118px);margin-bottom:auto}
+@media (min-width:861px){.end h2 br{display:none}.end-pic img{object-position:50% 40%}}
+.end .buy{background:#fff;color:var(--ink);min-width:min(320px,80vw)}
 
 .foot{background:var(--ink);color:#fff;padding:clamp(60px,7vw,110px) 6vw 36px}
 .foot-line{font:400 clamp(34px,4.6vw,72px)/1.05 var(--display)}
@@ -228,22 +234,28 @@ body:has(.consent) .stage{--low:calc(100lvh - 100svh + 150px + env(safe-area-ins
 
 @media (min-width:1101px) and (max-width:1420px){.hero-sub{text-wrap:balance;width:17em}}
 @media (max-width:1100px){
-.hero-sub{text-wrap:balance;position:static;width:auto;text-align:center;margin:0;padding:calc(clamp(92px,13.5vh,150px) + 25vw + 6px) 8vw 0;text-shadow:0 1px 10px #0a2a5a99}
+/* one column: the caption always starts below the lowest letter, however far the headline swings */
+.hero{display:flex;flex-direction:column}
+.hero h1{position:static;margin-top:clamp(92px,13.5vh,150px)}
+.hero .hero-sub{text-wrap:balance;position:static;width:auto;text-align:center;margin:7vw 0 0;padding:0 8vw;text-shadow:0 1px 10px #0a2a5a99}
 .hero-scroll{display:none}
 .photos{display:block;padding-inline:0}
 .ph-field{margin:0;height:auto;aspect-ratio:.77}
 .ph-head,.photos figure{padding:0 24px}
 .ph-head{padding-top:44px;margin-bottom:44px}
-.photos figure{margin:0 0 36px}
+.ph-row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 24px 10px;scroll-padding-inline:24px;scrollbar-width:none}
+.ph-row::-webkit-scrollbar{display:none}
+.photos figure{padding:0;margin:0;flex:0 0 min(78vw,420px);scroll-snap-align:start}
+.photos figure img{aspect-ratio:4/3;object-fit:cover}
 .room,.faq,.group-in{grid-template-columns:1fr}
 .faq-head{position:static}
 .how-steps{grid-template-columns:1fr}
 }
 @media (max-width:700px){
-.story{height:780vh}
+.story{height:600vh}
 .top{height:calc(62px + var(--sat));padding:var(--sat) 18px 0}
 .top nav{display:none}
-.hero h1{top:calc(78px + var(--sat));font-size:23.5vw;inset-inline:0}
+.hero h1{margin-top:calc(74px + var(--sat));font-size:min(23.5vw,15.5svh)}
 .hero h1 .line{display:block}
 .hero h1 .line+.line{font-size:.72em;margin-top:-.02em}
 [lang=en] .hero h1{font-size:16.5vw}[lang=en] .hero h1 .line+.line{font-size:.86em}
@@ -251,7 +263,7 @@ body:has(.consent) .stage{--low:calc(100lvh - 100svh + 150px + env(safe-area-ins
 [lang=en] [data-lp] .hero h1{font-size:10.4vw}
 [data-lp=gift] .hero h1 .line+.line{font-size:.9em}
 [data-lp=beach] .hero h1 .line+.line,[data-lp=balcony] .hero h1 .line+.line{font-size:1.25em}
-.hero-sub{text-wrap:balance;padding:calc(78px + 43vw + var(--sat)) 6vw 0;font-size:19px!important;line-height:1.4!important}
+.hero .hero-sub{margin-top:max(36px,10vw);padding:0 6vw;font-size:19px!important;line-height:1.4!important}
 .hero-buy{left:16px;right:16px;transform:none;gap:0}
 .hero-buy .price{flex:none;padding-block:12px;border-radius:16px;gap:0;flex-direction:column;align-items:flex-start}
 .hero-buy .price b{font-size:28px}.hero-buy .price s{font-size:13px}
@@ -284,6 +296,11 @@ body:has(.consent) .stage{--low:calc(100lvh - 100svh + 150px + env(safe-area-ins
 .room-plan .field>span{min-height:2.7em;display:flex;align-items:flex-end}
 .how-steps>li:before{font-size:64px;margin-bottom:4px}
 .end h2{font-size:19vw}
+.how{padding-top:0}.how-pic{margin-inline:-22px}.how-pic img{border-radius:0}
+.top{gap:8px}.top .brand{font-size:28px}.top .brand img{height:.74em;width:auto}
+.top-end{gap:8px}
+.top .a11y-btn{position:static;order:-1;width:42px;height:42px;border-radius:12px;background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+.top .buy--sm{padding:0 14px;min-height:42px}
 .buybar{display:flex;position:fixed;z-index:30;inset:auto 0 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;color:var(--ink);align-items:center;justify-content:space-between;gap:16px;transform:translateY(110%);visibility:hidden;transition:transform .35s,visibility 0s .35s;box-shadow:0 -10px 30px -18px #0008}
 .buybar.is-on{transform:none;visibility:visible;transition:transform .35s}
 .buybar .price{flex-direction:column;gap:0}.buybar .price b{font-size:26px}.buybar .price s{font-size:13px}
@@ -294,3 +311,6 @@ body:has(.consent) .stage{--low:calc(100lvh - 100svh + 150px + env(safe-area-ins
 @media (max-height:620px) and (min-width:701px){.hero h1{top:66px}.push{display:none}}
 /* the beach and balcony pages open at dusk: their shade is violet, not midday blue */
 [data-lp=beach] .stage[data-tone=hero] .scrim::before,[data-lp=balcony] .stage[data-tone=hero] .scrim::before,.flat [data-lp=beach] .poster::after,.flat [data-lp=balcony] .poster::after{background:linear-gradient(#2b2450cc,#2b245094 40%,#2b245000 62%),linear-gradient(to top,#17111ea6,#17111e00 24%)}
+/* short phone screens: a smaller headline, so the caption stays clear of the stand */
+@media (max-width:700px) and (max-height:640px){.hero h1{margin-top:calc(66px + var(--sat));font-size:min(20vw,13.5svh)}.hero .hero-sub{margin-top:28px;font-size:17px!important}.push{display:none}}
+@media (max-width:374px){.top{padding-inline:14px}.top .brand img.on-light,.top .brand img.on-dark{display:none}.top .buy--sm{padding:0 11px;font-size:14px}}
