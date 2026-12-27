@@ -59,7 +59,7 @@ for s in sys.argv[2:]:
     if s=='L':ix['win']={k:PL['L'][i] for i,k in enumerate('dm')}
     ix['o']={}
     for (c,k),L in bins.items():
-        off=[0]
+        off=[8]
         for z in L:off.append(off[-1]+len(z))
-        ix['o'][f'{c}-{k}']=off;open(f'{O}/{s}-{c}-{k}.bin','wb').write(b''.join(L));print(s,c,k,len(L),off[-1]//1000,'KB')
+        ix['o'][f'{c}-{k}']=off;open(f'{O}/{s}-{c}-{k}.bin','wb').write(b'SWAYFILM'+b''.join(L));print(s,c,k,len(L),off[-1]//1000,'KB')
     json.dump(IX,open(idxp,'w'))
