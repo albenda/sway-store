@@ -16,6 +16,7 @@
     root.dataset.colour = c;
     field.src = `assets/img/real-field-${c}.webp`;
     field.alt = I18N.t(`ph.field.${c}`);
+    $$('[data-real]').forEach(e => { const n = e.dataset.real; e.src = `assets/img/real-${n}${c === 'brown' ? '-brown' : n === 'hook' ? '-blue' : ''}.webp`; e.alt = I18N.t(`ph.${n}${c === 'brown' ? '.brown' : ''}`); });
     $$('[data-end-pic] source, [data-end-pic] img').forEach(e => { const k = e.srcset ? 'srcset' : 'src'; e.setAttribute(k, e.getAttribute(k).replace(/end-(blue|brown)/, 'end-' + c)); });
     clothPlan.setAttribute('href', `assets/img/cloth-${c}.webp`);
     $$('input[name="story-colour"]').forEach(i => { i.checked = i.value === c; });
