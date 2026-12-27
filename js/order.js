@@ -239,7 +239,7 @@
   function view() { return S.view || (S.brown > S.blue ? 'brown' : 'blue'); }
   function render() {
     dlg.dataset.step = S.step;   // site.js: no close on an outside tap once the customer is past step 1
-    const photo = `assets/img/${view()}-detail.webp`;
+    const photo = view() === 'blue' ? 'assets/img/real-hook-blue.webp' : 'assets/img/real-field-brown.webp';
     dlg.innerHTML = `<div class="purchase-layout">
       <button type="button" class="dialog-close" data-x aria-label="${t('close')}">${icon('x', 24)}</button>
       <div class="purchase-photo"><img src="${photo}" alt="" width="900" height="900"></div>

@@ -1,159 +1,181 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const phone = matchMedia('(hover: none) and (pointer: coarse), (max-width: 860px)').matches;
   const state = window.SWAY_STATE = { colour: 'blue' };
-  const IMG = { blue: 'assets/img/blue-garden.webp', brown: 'assets/img/brown-garden-same.webp' };
-  const DETAIL = { blue: 'assets/img/blue-detail.webp', brown: 'assets/img/brown-detail.webp' };
 
   I18N.init();
   $$('[data-lang-toggle]').forEach(b => b.addEventListener('click', () => I18N.set(I18N.lang === 'he' ? 'en' : 'he')));
 
-  /* ---------- film: 600dvh of scroll scrubs the match-cut, linearly, eased like the original ---------- */
-  const film = $('.sway-film');
-  const video = $('.film-video');
-  let target = 0, cur = 0, ready = false;
-  // after load: the poster + fonts paint first, then the film downloads
-  const whenLoaded = f => (document.readyState === 'complete' ? f() : addEventListener('load', f, { once: true }));
-  if (film && !reduced) whenLoaded(() => {
-    // whole file as a blob: seeking a blob never stalls on network range requests
-    // 720p fills a phone's 16:9 band at retina density; big/retina screens get 1080p
-    fetch(!phone && innerWidth * devicePixelRatio > 1400 ? 'assets/film/film-1920.mp4' : 'assets/film/film-1280.mp4')
-      .then(r => { if (!r.ok) throw 0; return r.blob(); })
-      .then(b => {
-        video.preload = 'auto';
-        video.src = URL.createObjectURL(b);
-        video.addEventListener('loadedmetadata', () => { ready = true; }, { once: true });
-        video.addEventListener('seeked', () => film.setAttribute('data-painted', ''), { once: true });
-        video.load();
-        // iOS only paints seeks after the element has played once
-        video.play().then(() => video.pause()).catch(() => {});
-      }).catch(() => {});
-  });
-
-  // phone backdrop: the page blue above the 16:9 band (text lives there, as in the original), and
-  // the frame's own floor colour extended below it, so the scene runs to the bottom of the screen
-  const stage = $('.film-stage');
-  const band = matchMedia('(max-width: 860px)').matches && stage;
-  const smp = band && document.createElement('canvas');
-  const sctx = smp && Object.assign(smp, { width: 16, height: 9 }).getContext('2d', { willReadFrequently: true });
-  let ambQueued = false;
-  // row average, pulled k of the way toward the brand ink so ivory text stays readable on it
-  const rowAvg = (d, y0, y1, k) => {
-    let r = 0, g = 0, b = 0, n = 0;
-    for (let y = y0; y < y1; y++) for (let x = 0; x < 16; x++) { const i = (y * 16 + x) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
-    const mix = (v, ink) => Math.round(v / n * (1 - k) + ink * k);
-    return `rgb(${mix(r, 16)},${mix(g, 47)},${mix(b, 60)})`;
-  };
-  const paintAmbient = src => {
-    if (!sctx || ambQueued) return;
-    ambQueued = true;
-    requestAnimationFrame(() => {
-      ambQueued = false;
-      try {
-        sctx.drawImage(src, 0, 0, 16, 9);
-        const d = sctx.getImageData(0, 0, 16, 9).data;
-        const H = stage.clientHeight, r = src.getBoundingClientRect(), s0 = stage.getBoundingClientRect().top;
-        const a = ((r.top - s0) / H * 100).toFixed(1), b = ((r.bottom - s0) / H * 100).toFixed(1);
-        stage.style.background = `linear-gradient(var(--sway-blue) ${a}%, ${rowAvg(d, 7, 9, 0.3)} ${b}%)`;
-      } catch (e) {}
-    });
-  };
-  if (sctx) {
-    const poster = $('.film-poster');
-    if (poster.complete) paintAmbient(poster); else poster.addEventListener('load', () => paintAmbient(poster), { once: true });
-    video.addEventListener('seeked', () => paintAmbient(video));
-  }
-
-  const panels = $$('.chapter-panel');
-  function tick() {
-    if (film) {
-      const span = film.offsetHeight - innerHeight;
-      target = Math.min(1, Math.max(0, -film.getBoundingClientRect().top / span));
-      if (ready && !video.seeking) {
-        cur += (target - cur) * 0.2;
-        const t = Math.min(0.999, cur) * (video.duration || 1);
-        if (Math.abs(video.currentTime - t) > (phone ? 0.02 : 0.008)) video.currentTime = t;
-      }
-    }
-    // each panel drifts from +26px to -12px while it crosses the viewport
-    if (!reduced) panels.forEach(p => {
-      const r = p.getBoundingClientRect();
-      if (r.bottom < -100 || r.top > innerHeight + 100) return;
-      const k = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height)));
-      p.style.transform = `translateY(${(26 - 38 * k).toFixed(1)}px)`;
-    });
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
-
-  /* ---------- chapter rail + floating buy bar ---------- */
-  const rail = $('[data-rail]');
-  const links = $$('a', rail);
-  const chapterIO = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
-    const n = +e.target.dataset.chapter;
-    links.forEach((a, i) => {
-      a.classList.toggle('is-active', i === n);
-      if (i === n) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current');
-    });
-  }), { rootMargin: '-35% 0px -45% 0px', threshold: 0 });
-  $$('[data-chapter]').forEach(el => chapterIO.observe(el));
-
-  const bar = $('[data-buybar]');
-  const barBtn = $('button', bar);
-  let inJourney = true, footerOn = false;
-  const syncBars = () => {
-    rail.classList.toggle('rail-hidden', !inJourney);
-    const on = !inJourney && !footerOn && !$('dialog[open]');
-    bar.classList.toggle('is-on', on);
-    barBtn.tabIndex = on ? 0 : -1;
-  };
-  new IntersectionObserver(([e]) => { inJourney = e.isIntersecting; syncBars(); }).observe($('.journey'));
-  new IntersectionObserver(([e]) => { footerOn = e.isIntersecting; syncBars(); }, { threshold: 0.1 }).observe($('.sway-footer'));
-  $$('dialog').forEach(d => d.addEventListener('close', syncBars));
-  document.addEventListener('sway:checkout', syncBars);
-
-  /* ---------- facts marquee: three identical tracks, pausable ---------- */
-  const mq = $('[data-marquee]');
-  const mqWin = $('.facts-window', mq);
-  const mqBtn = $('[data-marquee-pause]', mq);
-  function drawMarquee() {
-    const first = $('.facts-track', mqWin);
-    $$('.facts-track', mqWin).slice(1).forEach(t => t.remove());
-    for (let i = 0; i < 2; i++) {
-      const c = first.cloneNode(true);
-      c.setAttribute('aria-hidden', 'true');
-      $$('[data-i18n]', c).forEach(el => el.removeAttribute('data-i18n'));
-      mqWin.appendChild(c);
-    }
-    const paused = mq.classList.contains('is-paused');
-    mqBtn.textContent = I18N.t(paused ? 'mq.play' : 'mq.pause');
-    mqBtn.setAttribute('aria-label', I18N.t(paused ? 'mq.play.label' : 'mq.pause.label'));
-    mqBtn.setAttribute('aria-pressed', String(paused));
-  }
-  mqBtn.addEventListener('click', () => { mq.classList.toggle('is-paused'); drawMarquee(); });
-  document.addEventListener('langchange', drawMarquee);
-  drawMarquee();
-
-  /* ---------- colours: the same patio photo, blue or brown ---------- */
-  const variant = $('[data-variant]'), detail = $('[data-detail]'), buy = $('[data-variant-buy]');
+  /* ---------- colour: one choice for the whole page (fabric, sky, palette, photos) ---------- */
+  const root = document.documentElement;
+  const field = $('[data-field]'), buy = $('[data-variant-buy]'), clothPlan = $('[data-fit-cloth]');
+  let scene = null;
   function setColour(c) {
     state.colour = c;
-    variant.src = IMG[c];
-    variant.alt = I18N.t(`col.${c}.alt`);
-    detail.src = DETAIL[c];
-    $$('input[name="story-colour"]').forEach(i => { i.checked = i.value === c; i.closest('.colour-choice').classList.toggle('selected', i.value === c); });
+    root.dataset.colour = c;
+    field.src = `assets/img/real-field-${c}.webp`;
+    field.alt = I18N.t(`ph.field.${c}`);
+    clothPlan.setAttribute('href', `assets/img/cloth-${c}.webp`);
+    $$('input[name="story-colour"]').forEach(i => { i.checked = i.value === c; });
+    $$('[data-set-colour]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setColour === c)));
     buy.setAttribute('aria-label', I18N.t('col.buy', { c: I18N.t('col.' + c) }));
     buy.dataset.colour = c;
+    scene?.setColour(c);
     document.dispatchEvent(new CustomEvent('colourchange', { detail: c }));
   }
-  $$('input[name="story-colour"]').forEach(i => i.addEventListener('change', () => setColour(i.value)));
+  $$('input[name="story-colour"]').forEach(i => i.addEventListener('change', () => { setColour(i.value); scene?.push(.9); }));
+  $$('[data-set-colour]').forEach(b => b.addEventListener('click', () => { setColour(b.dataset.setColour); window.SwayTrack?.push('colour', state.colour); }));
   document.addEventListener('langchange', () => setColour(state.colour));
   setColour(new URLSearchParams(location.search).get('colour') === 'brown' ? 'brown' : 'blue');   // ?colour= (Google Shopping links)
-  // warm the brown photo once the page is idle, so switching is instant
-  addEventListener('load', () => setTimeout(() => { new Image().src = IMG.brown; }, 1500));
+  addEventListener('load', () => setTimeout(() => { new Image().src = 'assets/img/real-field-brown.webp'; }, 2500));
+
+  /* ---------- hanging headlines: every letter hangs on one rope and moves with the hammock ---------- */
+  // screen readers get the whole line (aria-label); the single letters are hidden from them
+  const hung = [];
+  function hang() {
+    hung.length = 0;
+    $$('[data-hang] .line').forEach(line => {
+      const text = [...line.childNodes].map(n => (n.nodeName === 'BR' ? '\n' : n.textContent)).join('').split('\n').map(x => x.trim()).filter(Boolean);
+      line.textContent = '';
+      const label = document.createElement('span'); label.className = 'sr'; label.textContent = text.join(' '); line.append(label);
+      text.forEach(row => {
+        const box = document.createElement('span'); box.setAttribute('aria-hidden', 'true'); box.style.display = 'block';
+        const words = row.split(' ');
+        words.forEach((w, n) => {
+          const word = document.createElement('span'); word.style.cssText = 'display:inline-block;white-space:nowrap';
+          for (const ch of w) { const s = document.createElement('span'); s.className = 'ch'; s.textContent = ch; word.append(s); }
+          box.append(word); if (n < words.length - 1) box.append(' ');
+        });
+        line.append(box);
+        hung.push({ box, chars: $$('.ch', box) });
+      });
+    });
+    measureHang();
+  }
+  function measureHang() {
+    hung.forEach(h => {
+      h.chars.forEach(c => { c.style.transform = ''; });
+      const r = h.box.getBoundingClientRect(), all = h.chars.map(c => c.getBoundingClientRect());
+      const a = Math.min(...all.map(c => c.left)), b = Math.max(...all.map(c => c.right)), size = parseFloat(getComputedStyle(h.box).fontSize);
+      h.u = all.map(c => ((c.left + c.right) / 2 - a) / Math.max(1, b - a) * 2 - 1);
+      h.w = b - a; h.sag = Math.min(size * .34, h.w * .05);
+    });
+    drawHang(0);
+  }
+  function drawHang(th) {
+    hung.forEach(h => h.chars.forEach((c, i) => {
+      const u = h.u[i], sag = h.sag * (1 + th * 1.5), y = sag * (1 - u * u) - h.sag * .5, slope = Math.atan(-4 * sag * u / h.w) * 57.3;
+      c.style.transform = `translate(${(th * h.sag * 1.4 * (1 - u * u)).toFixed(2)}px,${y.toFixed(2)}px) rotate(${(slope + th * 7 * (1 - Math.abs(u) * .6)).toFixed(2)}deg)`;
+    }));
+  }
+  hang();
+  document.addEventListener('langchange', hang);
+  document.fonts?.ready.then(measureHang);
+  let lastW = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; measureHang(); } });
+
+  /* ---------- the living scene: scroll tells the story, the visitor can push the hammock ---------- */
+  const story = $('[data-story]'), stage = $('[data-stage]'), canvas = $('[data-scene]'), top = $('[data-top]');
+  const live = root.classList.contains('live');
+  const caps = $$('.cap', stage).map(el => { const [a, b] = el.dataset.at.split(',').map(Number); return { el, a, b, on: null, still: a < 0 }; });
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const progress = () => clamp(-story.getBoundingClientRect().top / Math.max(1, story.offsetHeight - innerHeight));
+  function drawCaps(p) {
+    let tone = '';
+    caps.forEach(c => {
+      const k = Math.min(clamp((p - c.a) / .018), clamp((c.b - p) / .018)), on = k > .01;
+      if (on) { c.el.style.opacity = k.toFixed(3); if (!c.still) c.el.style.setProperty('--dy', `${((1 - k) * (p < (c.a + c.b) / 2 ? 34 : -34)).toFixed(1)}px`); }
+      if (on !== c.on) { c.on = on; c.el.style.visibility = on ? 'visible' : 'hidden'; }
+      if (k > .3) tone = c.el.matches('.ink') ? 'ink' : c.el.matches('.side') ? 'side' : 'light';
+    });
+    if (tone && stage.dataset.tone !== tone) stage.dataset.tone = tone;
+  }
+
+  // measuring lines: true sizes, drawn on the real points of the model
+  const M = { bag: $('[data-m=bag]'), open: $('[data-m=open]') }, ML = Object.fromEntries($$('[data-ml]').map(e => [e.dataset.ml, e]));
+  function measureLines(p) {
+    const kb = Math.min(clamp((p - .275) / .02), clamp((.332 - p) / .012)), ko = Math.min(clamp((p - .622) / .015), clamp((.668 - p) / .012));
+    const line = (el, a, b, k, label, dx, dy) => {
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], e = q => [m[0] + (q[0] - m[0]) * k, m[1] + (q[1] - m[1]) * k], A = e(a), B = e(b), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / L * 7, (b[0] - a[0]) / L * 7];
+      el.setAttribute('d', `M${A[0] - n[0]} ${A[1] - n[1]}L${A[0] + n[0]} ${A[1] + n[1]}M${A[0]} ${A[1]}L${B[0]} ${B[1]}M${B[0] - n[0]} ${B[1] - n[1]}L${B[0] + n[0]} ${B[1] + n[1]}`);
+      label.style.opacity = k; label.style.transform = `translate(${m[0] + dx}px,${m[1] + dy}px) translate(-50%,-50%)`;
+    };
+    M.bag.style.opacity = kb; M.open.style.opacity = ko;
+    if (kb > 0) { const [a, b] = $$('path', M.bag); line(a, scene.at(-.56, -.2, .1, true), scene.at(.56, -.2, .1, true), kb, ML[112], 0, 26); line(b, scene.at(.64, -.12, .08, true), scene.at(.64, .125, .08, true), kb, ML[25], 0, -(Math.abs(scene.at(.64, .125, .08, true)[1] - scene.at(.64, -.12, .08, true)[1]) / 2 + 24)); } else { ML[112].style.opacity = ML[25].style.opacity = 0; }
+    if (ko > 0) line($('path', M.open), scene.at(-1.5, 1.32, 0), scene.at(1.5, 1.32, 0), ko, ML[3], 0, 0); else ML[3].style.opacity = 0;
+  }
+
+  let p = 0, target = 0, stageOn = true, lastY = scrollY, slow = 0, frames = 0, prev = 0, running = false;
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    if (scene && r.width) scene.size(Math.round(r.width), Math.round(r.height));
+  }
+  function frame(now) {
+    if (!stageOn || document.hidden || $('dialog[open]')) { running = false; return; }
+    const dt = Math.min(.1, (now - prev) / 1000 || .016); prev = now;
+    target = progress();
+    p += (target - p) * (1 - Math.exp(-dt * 11)); if (Math.abs(target - p) < .00005) p = target;
+    const dy = scrollY - lastY; lastY = scrollY;
+    if (scene) {
+      scene.push(clamp(dy * .0035, -.35, .35));   // scrolling is a small push
+      scene.p = p; scene.step(dt); scene.draw(); measureLines(p);
+      if (p < .09) drawHang(scene.th);
+      // slow phone: draw fewer pixels rather than fewer frames
+      if (++frames > 20) { slow += dt > .026 ? 1 : dt < .019 ? -.5 : 0; slow = Math.max(0, slow); if (slow > 24 && scene.dpr > .8) { scene.dpr = Math.max(.8, scene.dpr * .8); scene.r.setPixelRatio(scene.dpr); resize(); slow = 0; frames = 0; } }
+    }
+    drawCaps(p);
+    requestAnimationFrame(frame);
+  }
+  const run = () => { if (!running && live) { running = true; prev = performance.now(); lastY = scrollY; requestAnimationFrame(frame); } };
+  if (live) {
+    drawCaps(progress());
+    new IntersectionObserver(([e]) => { stageOn = e.isIntersecting; run(); }).observe(stage);
+    document.addEventListener('visibilitychange', run);
+    $$('dialog').forEach(d => d.addEventListener('close', run));
+    run();
+    const boot = async () => {
+      const [m, logo] = await Promise.all([import('./scene.js?v=69'), new Promise(r => { const i = new Image(); i.onload = i.onerror = () => r(i); i.src = 'assets/brand/logo-ink-160.png'; })]);
+      scene = new m.SwayScene(canvas, { phone, rtl: root.dir !== 'ltr', logo: logo.naturalWidth ? logo : null, home: { beach: 'beach', balcony: 'deck' }[document.body.dataset.lp] || 'field' });
+      scene.setColour(state.colour, true); resize(); scene.warm(); p = progress(); scene.p = p; scene.draw();
+      window.SWAY_SCENE = scene;
+      stage.classList.add('is-on'); run();
+    };
+    const fall = e => { root.classList.replace('live', 'flat'); caps.forEach(c => { c.el.style.cssText = ''; }); window.SwayTrack?.err?.('scene: ' + (e && e.message)); };
+    const go = () => boot().catch(fall);
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); scene = null; fall(new Error('context lost')); });
+    if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+    let w = innerWidth, h = innerHeight;
+    addEventListener('resize', () => { if (innerWidth !== w || Math.abs(innerHeight - h) > 130) { w = innerWidth; h = innerHeight; resize(); } });
+    document.addEventListener('langchange', () => { if (scene) scene.rtl = root.dir !== 'ltr'; });
+    // push it: the button, a tap on the scene, or just passing over it with the mouse
+    $('[data-push]').addEventListener('click', () => { scene?.push(2.3); window.SwayTrack?.push('push', null, true); });
+    let down = null;
+    canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+    canvas.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8) scene?.push(1.5); down = null; });
+    if (!phone) stage.addEventListener('pointermove', e => scene?.push(clamp(e.movementY * .004, -.12, .12)));
+  }
+
+  /* ---------- header + buy bar ---------- */
+  const bar = $('[data-buybar]'), barBtn = $('button', bar), foot = $('.foot'), end = $('.end');
+  let y0 = scrollY;
+  function header() {
+    const past = story.getBoundingClientRect().bottom < 70, y = scrollY, d = y - y0;
+    top.classList.toggle('ink', past || !live && y > innerHeight - 70 || stage.dataset.tone === 'ink');
+    top.classList.toggle('solid', past || !live && y > innerHeight - 70);
+    if (Math.abs(d) > 6) { top.classList.toggle('up', past && d > 0); y0 = y; }
+    const on = (past || !live && y > innerHeight) && end.getBoundingClientRect().top > innerHeight * .8 && foot.getBoundingClientRect().top > innerHeight && !$('dialog[open]');
+    bar.classList.toggle('is-on', on); barBtn.tabIndex = on ? 0 : -1;
+  }
+  addEventListener('scroll', header, { passive: true });
+  setInterval(header, 300); header();   // the scene changes the tone a moment after the scroll
+
+  // the big field photo drifts a little inside its frame, and the closing headline sways as it arrives
+  if (live) addEventListener('scroll', () => {
+    const r = field.parentElement.getBoundingClientRect(), e = end.getBoundingClientRect();
+    if (r.bottom > 0 && r.top < innerHeight) field.style.transform = `translateY(${((r.top + r.height / 2 - innerHeight / 2) / innerHeight * -2.5).toFixed(2)}%)`;
+    if (e.top < innerHeight && e.bottom > 0) drawHang(Math.sin(scrollY * .008) * .22);
+  }, { passive: true });
 
   /* ---------- order buttons ---------- */
   $$('[data-order]').forEach(b => b.addEventListener('click', () => {
@@ -186,19 +208,12 @@
     setTimeout(() => { b.textContent = I18N.t('sk.copy'); }, 1800);
   }));
 
-  /* ---------- season line, evening mode (dusk blue after sunset in Israel) ---------- */
+  /* ---------- season line ---------- */
   const today = new Date().toISOString().slice(0, 10);
   $$('[data-season]').forEach(el => {
     const [from, to] = el.dataset.season.split(':');
     el.hidden = !(today >= from && today < to);
   });
-  fetch('https://api.open-meteo.com/v1/forecast?latitude=32.08&longitude=34.78&daily=sunrise,sunset&timezone=Asia%2FJerusalem&forecast_days=1')
-    .then(r => r.json()).then(d => {
-      // API times are Israel wall-clock without offset: convert with the offset it reports
-      const at = x => new Date(Date.parse(x + ':00Z') - d.utc_offset_seconds * 1000);
-      const now = new Date();
-      document.documentElement.classList.toggle('evening', now > at(d.daily.sunset[0]) || now < at(d.daily.sunrise[0]));
-    }).catch(() => {});
 
   /* ---------- will it fit? (top view, cm) ---------- */
   const FRAME = [300, 118], NEED = [330, 150];
@@ -224,6 +239,7 @@
       el.setAttribute('x', 210 - w * s / 2); el.setAttribute('y', 130 - h * s / 2);
     };
     put($('.fit-space', plan), L, W);
+    put($('.fit-boards', plan), L, W);
     put($('.fit-need', plan), NEED[0], NEED[1]);
     put($('.fit-frame', plan), FRAME[0], FRAME[1]);
     plan.classList.toggle('is-empty', !filled);

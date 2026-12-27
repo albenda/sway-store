@@ -46,5 +46,7 @@
     bar.remove();
     if (yes) load();
   });
-  document.body.appendChild(bar);
+  // home page: ask only once the visitor moved on from the first screen (nothing loads before a yes anyway)
+  if (!document.querySelector('[data-story]')) document.body.appendChild(bar);
+  else addEventListener('scroll', function ask() { if (scrollY < innerHeight * .7) return; removeEventListener('scroll', ask); document.body.appendChild(bar); }, { passive: true });
 })();
